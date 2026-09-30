@@ -5,7 +5,9 @@ import Pagination from "../components/Pagination";
 import { deleteAset, getAset } from "../services/asetService";
 import { getKategori } from "../services/kategoriService";
 import { KONDISI } from "../utils/kondisi";
+
 const LIMIT = 5;
+
 const Aset = () => {
     // data dari server
     const [items, setItems] = useState([]);
@@ -14,6 +16,7 @@ const Aset = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [actionError, setActionError] = useState("");
+
     // state parameter query
     const [searchInput, setSearchInput] = useState("");
     const [search, setSearch] = useState("");
@@ -21,6 +24,7 @@ const Aset = () => {
     const [kondisi, setKondisi] = useState("");
     const [page, setPage] = useState(1);
     const [refreshKey, setRefreshKey] = useState(0);
+
     // ambil daftar kategori untuk dropdown filter (sekali saat dibuka)
     useEffect(() => {
         async function loadKategori() {
@@ -33,6 +37,7 @@ const Aset = () => {
         }
         loadKategori();
     }, []);
+
     // debounce: tunggu 500 ms setelah user berhenti mengetik
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -41,6 +46,7 @@ const Aset = () => {
         }, 500);
         return () => clearTimeout(timer);
     }, [searchInput]);
+
     // ambil data aset setiap parameter query berubah
     useEffect(() => {
         let ignore = false;
@@ -70,14 +76,17 @@ const Aset = () => {
             ignore = true;
         };
     }, [search, kategoriId, kondisi, page, refreshKey]);
+
     function handleKategoriChange(e) {
         setKategoriId(e.target.value);
         setPage(1);
     }
+
     function handleKondisiChange(e) {
         setKondisi(e.target.value);
         setPage(1);
     }
+
     async function handleDelete(item) {
         if (!window.confirm(`Hapus aset "${item.nama_aset}"?`)) return;
         try {
@@ -92,9 +101,11 @@ const Aset = () => {
             setActionError(err.response?.data?.message || "Gagal menghapus aset.");
         }
     }
+
     return (
         <main className="min-h-screen bg-base-200 p-6">
-            <div className="mx-auto max-w-5xl">
+            {/* Diubah dari max-w-5xl menjadi max-w-7xl agar container lebih lebar */}
+            <div className="mx-auto max-w-7xl">
                 <section className="card bg-base-100 shadow-sm">
                     <div className="card-body">
                         <div className="flex items-center justify-between">
@@ -174,4 +185,5 @@ const Aset = () => {
         </main>
     );
 };
+
 export default Aset;

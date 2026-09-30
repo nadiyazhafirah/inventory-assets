@@ -1,5 +1,6 @@
 import { DataTypes } from "sequelize";
 import db from "../config/database.js";
+
 const Aset = db.define(
     "aset",
     {
@@ -39,9 +40,30 @@ const Aset = db.define(
             type: DataTypes.STRING,
             allowNull: true,
         },
+        tanggal_perolehan: {
+            type: DataTypes.DATEONLY,
+            allowNull: true,
+            validate: {
+                isBeforeOrToday(value) {
+                    if (value) {
+                        const inputDate = new Date(value);
+                        const today = new Date();
+
+                        // Reset waktu ke 00:00:00 agar hanya membandingkan tanggal
+                        inputDate.setHours(0, 0, 0, 0);
+                        today.setHours(0, 0, 0, 0);
+
+                        if (inputDate > today) {
+                            throw new Error("Tanggal perolehan tidak boleh lebih besar dari hari ini");
+                        }
+                    }
+                },
+            },
+        },
     },
     {
         tableName: "aset",
     },
 );
+
 export default Aset;

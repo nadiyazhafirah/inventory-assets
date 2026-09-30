@@ -121,3 +121,44 @@ Authorization: Bearer {{token}}
 ### 15. GET STATISTIK
 GET {{baseUrl}}/aset/statistik
 Authorization: Bearer {{token}}
+
+
+### Get All Aset dengan Sorting & Ordering
+GET {{baseUrl}}/aset?sort=nama_aset&order=asc
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+### Get All Aset dengan Sorting tanggal_perolehan Descending
+GET {{baseUrl}}/aset?sort=tanggal_perolehan&order=desc
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+### Create Aset Baru (Tanggal Perolehan Valid)
+POST {{baseUrl}}/aset
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "kode_aset": "AST-009",
+  "nama_aset": "Laptop Asus",
+  "kategori_id": 1,
+  "jumlah": 5,
+  "kondisi": "Baik",
+  "lokasi": "Ruang IT",
+  "tanggal_perolehan": "2026-01-15"
+}
+
+### Create Aset (Uji Validasi: Tanggal Masa Depan / Ditolak)
+POST {{baseUrl}}/aset
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "kode_aset": "AST-002",
+  "nama_aset": "Proyektor EPSON",
+  "kategori_id": 1,
+  "jumlah": 2,
+  "kondisi": "Baik",
+  "lokasi": "Ruang Rapat",
+  "tanggal_perolehan": "2030-12-31"
+}

@@ -34,9 +34,21 @@ const validasiAset = (body) => {
     if (!KONDISI.includes(kondisi)) {
         return "Kondisi harus Baik, Rusak Ringan, atau Rusak Berat";
     }
-    if (tanggal_perolehan && new Date(tanggal_perolehan) > new Date()) {
-        return "Tanggal perolehan tidak boleh lebih besar dari hari ini";
+
+    // Perbaikan perbandingan tanggal perolehan
+    if (tanggal_perolehan) {
+        const inputDate = new Date(tanggal_perolehan);
+        const today = new Date();
+
+        // Reset waktu ke 00:00:00 agar murni membandingkan tanggal
+        inputDate.setHours(0, 0, 0, 0);
+        today.setHours(0, 0, 0, 0);
+
+        if (inputDate > today) {
+            return "Tanggal perolehan tidak boleh lebih besar dari hari ini";
+        }
     }
+
     return null;
 };
 
