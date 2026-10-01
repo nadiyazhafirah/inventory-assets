@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import {
     createKategori,
-    deleteKategori,
     getKategori,
+    toggleAktifKategori, // Menggantikan deleteKategori
     updateKategori,
 } from "../services/kategoriService";
+
 const Kategori = () => {
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -15,37 +16,55 @@ const Kategori = () => {
     const [editId, setEditId] = useState(null);
     const [formError, setFormError] = useState("");
     const [saving, setSaving] = useState(false);
+
     useEffect(() => {
+        let isMounted = true;
+
         async function loadData() {
             try {
                 setLoading(true);
                 setError("");
                 const response = await getKategori();
-                setItems(response.data);
+                if (isMounted) {
+                    setItems(response.data || []);
+                }
             } catch {
-                setError("Gagal memuat data kategori.");
+                if (isMounted) {
+                    setError("Gagal memuat data kategori.");
+                }
             } finally {
-                setLoading(false);
+                if (isMounted) {
+                    setLoading(false);
+                }
             }
         }
+
         loadData();
+
+        return () => {
+            isMounted = false;
+        };
     }, [refreshKey]);
+
     function resetForm() {
         setEditId(null);
         setNama("");
         setFormError("");
     }
+
     function handleEdit(item) {
         setEditId(item.id);
         setNama(item.nama_kategori);
         setFormError("");
     }
+
     async function handleSubmit(e) {
         e.preventDefault();
         if (nama.trim().length < 3) {
             setFormError("Nama kategori minimal 3 karakter.");
             return;
         }
+
         try {
             setSaving(true);
             setFormError("");
@@ -57,30 +76,44 @@ const Kategori = () => {
             resetForm();
             setRefreshKey((key) => key + 1);
         } catch (err) {
-            setFormError(err.response?.data?.message || "Gagal menyimpan kategori.");
+            setFormError(
+                err.response?.data?.message || "Gagal menyimpan kategori."
+            );
         } finally {
             setSaving(false);
         }
     }
-    async function handleDelete(item) {
-        if (!window.confirm(`Hapus kategori "${item.nama_kategori}"?`)) return;
+
+    // Mengubah status Aktif / Nonaktif kategori
+    async function handleToggleStatus(item) {
+        const aksi = item.aktif ? "menonaktifkan" : "mengaktifkan";
+        if (!window.confirm(`Apakah Anda yakin ingin ${aksi} kategori "${item.nama_kategori}"?`)) {
+            return;
+        }
+
         try {
             setActionError("");
-            await deleteKategori(item.id);
-            setItems((prev) => prev.filter((k) => k.id !== item.id));
+            await toggleAktifKategori(item.id);
+            setRefreshKey((key) => key + 1);
         } catch (err) {
-            setActionError(err.response?.data?.message || "Gagal menghapus kategori.");
+            setActionError(
+                err.response?.data?.message || `Gagal ${aksi} kategori.`
+            );
         }
     }
+
     return (
-        <main className="min-h-screen bg-base-200 p-6">
+        <main className="min-h-screen bg-base-200 p-4 sm:p-6">
             <div className="mx-auto max-w-3xl space-y-6">
                 <section className="card bg-base-100 shadow-sm">
-                    <div className="card-body">
-                        <h1 className="card-title">
+                    <div className="card-body p-4 sm:p-6">
+                        <h1 className="card-title text-xl sm:text-2xl">
                             {editId ? "Edit Kategori" : "Tambah Kategori"}
                         </h1>
-                        <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
+                        <form
+                            onSubmit={handleSubmit}
+                            className="flex flex-col gap-3 sm:flex-row"
+                        >
                             <div className="flex-1">
                                 <input
                                     type="text"
@@ -90,15 +123,29 @@ const Kategori = () => {
                                     placeholder="Nama kategori"
                                 />
                                 {formError && (
-                                    <p className="mt-1 text-sm text-error">{formError}</p>
+                                    <p className="mt-1 text-sm text-error">
+                                        {formError}
+                                    </p>
                                 )}
                             </div>
                             <div className="flex gap-2">
-                                <button type="submit" className="btn btn-primary" disabled={saving}>
-                                    {saving ? "Menyimpan..." : editId ? "Simpan" : "Tambah"}
+                                <button
+                                    type="submit"
+                                    className="btn btn-primary"
+                                    disabled={saving}
+                                >
+                                    {saving
+                                        ? "Menyimpan..."
+                                        : editId
+                                            ? "Simpan"
+                                            : "Tambah"}
                                 </button>
                                 {editId && (
-                                    <button type="button" className="btn btn-ghost" onClick={resetForm}>
+                                    <button
+                                        type="button"
+                                        className="btn btn-ghost"
+                                        onClick={resetForm}
+                                    >
                                         Batal
                                     </button>
                                 )}
@@ -106,22 +153,23 @@ const Kategori = () => {
                         </form>
                     </div>
                 </section>
+
                 <section className="card bg-base-100 shadow-sm">
-                    <div className="card-body">
-                        <h2 className="card-title">Daftar Kategori</h2>
+                    <div className="card-body p-4 sm:p-6">
+                        <h2 className="card-title text-lg sm:text-xl">Daftar Kategori</h2>
                         {actionError && (
                             <div className="alert alert-error">
                                 <span>{actionError}</span>
                             </div>
                         )}
                         {loading ? (
-                            <p>Memuat data...</p>
+                            <p className="text-gray-500">Memuat data...</p>
                         ) : error ? (
                             <div className="alert alert-error">
                                 <span>{error}</span>
                             </div>
                         ) : items.length === 0 ? (
-                            <p>Belum ada data kategori.</p>
+                            <p className="text-gray-500">Belum ada data kategori.</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="table">
@@ -129,6 +177,8 @@ const Kategori = () => {
                                         <tr>
                                             <th>No</th>
                                             <th>Nama Kategori</th>
+                                            <th>Jumlah Aset</th>
+                                            <th>Status</th>
                                             <th>Action</th>
                                         </tr>
                                     </thead>
@@ -136,21 +186,49 @@ const Kategori = () => {
                                         {items.map((item, index) => (
                                             <tr key={item.id}>
                                                 <td>{index + 1}</td>
-                                                <td>{item.nama_kategori}</td>
+                                                <td className="font-medium">
+                                                    {item.nama_kategori}
+                                                </td>
+                                                <td>
+                                                    <span className="badge badge-info badge-sm sm:badge-md">
+                                                        {item.total_aset || 0} Aset
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <span
+                                                        className={`badge badge-sm sm:badge-md ${item.aktif
+                                                                ? "badge-success"
+                                                                : "badge-ghost"
+                                                            }`}
+                                                    >
+                                                        {item.aktif
+                                                            ? "Aktif"
+                                                            : "Nonaktif"}
+                                                    </span>
+                                                </td>
                                                 <td className="flex gap-2">
                                                     <button
                                                         type="button"
                                                         className="btn btn-warning btn-xs"
-                                                        onClick={() => handleEdit(item)}
+                                                        onClick={() =>
+                                                            handleEdit(item)
+                                                        }
                                                     >
                                                         Edit
                                                     </button>
                                                     <button
                                                         type="button"
-                                                        className="btn btn-error btn-xs"
-                                                        onClick={() => handleDelete(item)}
+                                                        className={`btn btn-xs ${item.aktif
+                                                                ? "btn-error"
+                                                                : "btn-success"
+                                                            }`}
+                                                        onClick={() =>
+                                                            handleToggleStatus(item)
+                                                        }
                                                     >
-                                                        Delete
+                                                        {item.aktif
+                                                            ? "Nonaktifkan"
+                                                            : "Aktifkan"}
                                                     </button>
                                                 </td>
                                             </tr>
@@ -165,4 +243,5 @@ const Kategori = () => {
         </main>
     );
 };
+
 export default Kategori;

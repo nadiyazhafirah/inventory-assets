@@ -6,17 +6,22 @@ import Kategori from "./pages/Kategori";
 import Aset from "./pages/Aset";
 import CreateAset from "./pages/CreateAset";
 import EditAset from "./pages/EditAset";
+import AsetDetail from "./pages/AsetDetail";
+import Register from "./pages/Register";
+
 const App = () => {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/kategori" element={<Kategori />} />
           <Route path="/aset" element={<Aset />} />
           <Route path="/aset/create" element={<CreateAset />} />
           <Route path="/aset/:id/edit" element={<EditAset />} />
+          <Route path="/aset/:id" element={<AsetDetail />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

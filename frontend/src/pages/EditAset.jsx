@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import AsetForm from "../components/AsetForm";
 import { getAsetById, updateAset } from "../services/asetService";
 import { getKategori } from "../services/kategoriService";
+
 const EditAset = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -12,46 +13,70 @@ const EditAset = () => {
     const [error, setError] = useState("");
     const [saving, setSaving] = useState(false);
     const [submitError, setSubmitError] = useState("");
+
     useEffect(() => {
+        let isMounted = true;
+
         async function loadData() {
             try {
                 const [asetRes, kategoriRes] = await Promise.all([
                     getAsetById(id),
                     getKategori(),
                 ]);
-                setAset(asetRes.data);
-                setKategoriList(kategoriRes.data);
+                if (isMounted) {
+                    setAset(asetRes.data);
+                    setKategoriList(kategoriRes.data || []);
+                }
             } catch (err) {
-                setError(
-                    err.response?.status === 404
-                        ? "Aset tidak ditemukan."
-                        : "Gagal memuat data.",
-                );
+                if (isMounted) {
+                    setError(
+                        err.response?.status === 404
+                            ? "Aset tidak ditemukan."
+                            : "Gagal memuat data.",
+                    );
+                }
             } finally {
-                setLoading(false);
+                if (isMounted) {
+                    setLoading(false);
+                }
             }
         }
+
         loadData();
+
+        return () => {
+            isMounted = false;
+        };
     }, [id]);
+
     async function handleSubmit(formData) {
         try {
             setSaving(true);
             setSubmitError("");
             await updateAset(id, formData);
-            navigate("/aset");
+
+            // Redirect ke /aset dengan membawa state pesan toast sukses
+            navigate("/aset", {
+                state: { toast: "Aset berhasil diperbarui!" },
+            });
         } catch (err) {
-            setSubmitError(err.response?.data?.message || "Gagal memperbarui aset.");
+            setSubmitError(
+                err.response?.data?.message || "Gagal memperbarui aset.",
+            );
             setSaving(false);
         }
     }
+
     return (
-        <main className="min-h-screen bg-base-200 p-6">
+        <main className="min-h-screen bg-base-200 p-4 sm:p-6">
             <div className="mx-auto max-w-2xl">
                 <section className="card bg-base-100 shadow-sm">
-                    <div className="card-body">
-                        <h1 className="card-title">Edit Aset</h1>
+                    <div className="card-body p-4 sm:p-6">
+                        <h1 className="card-title text-xl sm:text-2xl mb-2">Edit Aset</h1>
                         {loading ? (
-                            <p>Memuat data...</p>
+                            <div className="flex items-center justify-center p-4">
+                                <p className="text-gray-500">Memuat data...</p>
+                            </div>
                         ) : error ? (
                             <div className="alert alert-error">
                                 <span>{error}</span>
@@ -59,7 +84,7 @@ const EditAset = () => {
                         ) : (
                             <>
                                 {submitError && (
-                                    <div className="alert alert-error">
+                                    <div className="alert alert-error mb-4">
                                         <span>{submitError}</span>
                                     </div>
                                 )}
@@ -78,4 +103,5 @@ const EditAset = () => {
         </main>
     );
 };
+
 export default EditAset;

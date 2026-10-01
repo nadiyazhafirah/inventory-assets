@@ -1,38 +1,73 @@
 @baseUrl = http://localhost:3000/api
 
-### 1. REGISTER USER BARU (Opsional)
+### 1a. REGISTER USER BARU (Admin)
 POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
 {
-  "nama": "John Doe",
-  "email": "johndoe@example.com",
-  "password": "rahasia123"
+  "nama": "Admin Utama",
+  "email": "admin@example.com",
+  "password": "rahasia123",
+  "role": "admin"
 }
 
-### 2. LOGIN
-# @name login
+### 1b. REGISTER USER BARU (Petugas)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "nama": "Petugas Lapangan",
+  "email": "petugas@example.com",
+  "password": "rahasia123",
+  "role": "user"
+}
+
+
+### 2a. LOGIN ADMIN
+# @name loginAdmin
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "johndoe@example.com",
+  "email": "admin@example.com",
   "password": "rahasia123"
 }
 
-### 3. SIMPAN TOKEN DARI RESPONSE LOGIN
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwibmFtYSI6ImpvaG5kb2UiLCJlbWFpbCI6ImpvaG5kb2VAZXhhbXBsZS5jb20iLCJpYXQiOjE3OTA3NDE0MzgsImV4cCI6MTc5MDgyNzgzOH0.yXaI9GRMDSru4t0kti2Dta8JpASP96BMYq3ozKV_1Rk
+### 2b. LOGIN PETUGAS
+# @name loginPetugas
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "petugas@example.com",
+  "password": "rahasia123"
+}
+
+
+### 3. SIMPAN TOKEN
+# Salurkan token hasil login admin ke sini:
+@tokenAdmin = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmFtYSI6IkFkbWluIFV0YW1hIiwiZW1haWwiOiJhZG1pbkBleGFtcGxlLmNvbSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTc5MDgzODY1MCwiZXhwIjoxNzkwOTI1MDUwfQ.BQ9DiWS00Y6IS00LfpHGliyEuHpnSzhP0pa6K71y5JY
+
+# Salurkan token hasil login petugas ke sini:
+@tokenPetugas = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MywibmFtYSI6IlBldHVnYXMgTGFwYW5nYW4iLCJlbWFpbCI6InBldHVnYXNAZXhhbXBsZS5jb20iLCJyb2xlIjoicGV0dWdhcyIsImlhdCI6MTc5MDgzODY4MywiZXhwIjoxNzkwOTI1MDgzfQ.IhNejen_fta5VA4nuAqqfea2D-BmwWgE9wwnxBl3WY4
+
+# Token default untuk pengujian umum (menggunakan Token Admin):
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwibmFtYSI6IkFkbWluIFV0YW1hIiwiZW1haWwiOiJhZG1pbkBleGFtcGxlLmNvbSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTc5MDgzODY1MCwiZXhwIjoxNzkwOTI1MDUwfQ.BQ9DiWS00Y6IS00LfpHGliyEuHpnSzhP0pa6K71y5JY
+
 
 ### 4. GET ME / CEK PROFIL USER (Protected)
 GET {{baseUrl}}/auth/me
 Authorization: Bearer {{token}}
 
+
 ### 5. GET KATEGORI TANPA TOKEN (Harus 401 Unauthorized)
 GET {{baseUrl}}/kategori
+
 
 ### 6. GET KATEGORI
 GET {{baseUrl}}/kategori
 Authorization: Bearer {{token}}
+
 
 ### 7. POST KATEGORI
 POST {{baseUrl}}/kategori
@@ -43,8 +78,9 @@ Content-Type: application/json
   "nama_kategori": "Perangkat Audio"
 }
 
+
 ### 8. PATCH KATEGORI
-PATCH {{baseUrl}}/kategori/4
+PATCH {{baseUrl}}/kategori/1
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -52,17 +88,31 @@ Content-Type: application/json
   "nama_kategori": "Audio Visual"
 }
 
-### 9. DELETE KATEGORI
-DELETE {{baseUrl}}/kategori/4
+
+### 8b. TOGGLE STATUS KATEGORI (Aktif/Nonaktif)
+PATCH {{baseUrl}}/kategori/1/toggle
 Authorization: Bearer {{token}}
+
+
+### 9a. DELETE KATEGORI DENGAN PETUGAS (Harus 403 Forbidden / Akses Ditolak)
+DELETE {{baseUrl}}/kategori/4
+Authorization: Bearer {{tokenPetugas}}
+
+
+### 9b. DELETE KATEGORI DENGAN ADMIN (Harus 200 OK)
+DELETE {{baseUrl}}/kategori/4
+Authorization: Bearer {{tokenAdmin}}
+
 
 ### 10. GET ASET (Search + Filter + Pagination)
 GET {{baseUrl}}/aset?search=laptop&kategori_id=1&kondisi=Baik&page=1&limit=5
 Authorization: Bearer {{token}}
 
+
 ### 11. GET ASET BY ID
 GET {{baseUrl}}/aset/1
 Authorization: Bearer {{token}}
+
 
 ### 12. POST ASET (multipart/form-data + upload foto)
 POST {{baseUrl}}/aset
@@ -100,6 +150,7 @@ Content-Type: image/jpeg
 < ./speaker.jpg
 --BatasForm--
 
+
 ### 13. PATCH ASET (JSON, tanpa ganti foto)
 PATCH {{baseUrl}}/aset/1
 Authorization: Bearer {{token}}
@@ -114,9 +165,16 @@ Content-Type: application/json
   "lokasi": "Lab Komputer 1"
 }
 
-### 14. DELETE ASET
+
+### 14a. DELETE ASET DENGAN PETUGAS (Harus 403 Forbidden / Akses Ditolak)
 DELETE {{baseUrl}}/aset/7
-Authorization: Bearer {{token}}
+Authorization: Bearer {{tokenPetugas}}
+
+
+### 14b. DELETE ASET DENGAN ADMIN (Harus 200 OK)
+DELETE {{baseUrl}}/aset/7
+Authorization: Bearer {{tokenAdmin}}
+
 
 ### 15. GET STATISTIK
 GET {{baseUrl}}/aset/statistik
@@ -126,12 +184,12 @@ Authorization: Bearer {{token}}
 ### Get All Aset dengan Sorting & Ordering
 GET {{baseUrl}}/aset?sort=nama_aset&order=asc
 Authorization: Bearer {{token}}
-Content-Type: application/json
+
 
 ### Get All Aset dengan Sorting tanggal_perolehan Descending
 GET {{baseUrl}}/aset?sort=tanggal_perolehan&order=desc
 Authorization: Bearer {{token}}
-Content-Type: application/json
+
 
 ### Create Aset Baru (Tanggal Perolehan Valid)
 POST {{baseUrl}}/aset
@@ -147,6 +205,7 @@ Content-Type: application/json
   "lokasi": "Ruang IT",
   "tanggal_perolehan": "2026-01-15"
 }
+
 
 ### Create Aset (Uji Validasi: Tanggal Masa Depan / Ditolak)
 POST {{baseUrl}}/aset

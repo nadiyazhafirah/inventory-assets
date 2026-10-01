@@ -1,5 +1,6 @@
 import { DataTypes } from "sequelize";
 import db from "../config/database.js";
+
 const Kategori = db.define(
     "kategori",
     {

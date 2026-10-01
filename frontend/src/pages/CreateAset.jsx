@@ -44,7 +44,11 @@ const CreateAset = () => {
             setSaving(true);
             setSubmitError("");
             await createAset(formData);
-            navigate("/aset");
+
+            // Redirect ke /aset dengan membawa state pesan toast sukses
+            navigate("/aset", {
+                state: { toast: "Aset berhasil ditambahkan!" },
+            });
         } catch (err) {
             setSubmitError(
                 err.response?.data?.message || "Gagal menyimpan aset. Silakan coba lagi."
@@ -54,11 +58,11 @@ const CreateAset = () => {
     }
 
     return (
-        <main className="min-h-screen bg-base-200 p-6">
+        <main className="min-h-screen bg-base-200 p-4 sm:p-6">
             <div className="mx-auto max-w-2xl">
                 <section className="card bg-base-100 shadow-sm">
-                    <div className="card-body">
-                        <h1 className="card-title mb-2">Tambah Aset</h1>
+                    <div className="card-body p-4 sm:p-6">
+                        <h1 className="card-title mb-2 text-xl sm:text-2xl">Tambah Aset</h1>
 
                         {loading ? (
                             <div className="flex items-center justify-center p-4">

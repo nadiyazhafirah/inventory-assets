@@ -12,7 +12,7 @@ const serverError = (res, error) => {
 // 1. Register
 export const register = async (req, res) => {
     try {
-        const { nama, email, password } = req.body;
+        const { nama, email, password, role } = req.body;
 
         if (!nama || !email || !password) {
             return res.status(400).json({ message: "Semua field wajib diisi" });
@@ -29,10 +29,14 @@ export const register = async (req, res) => {
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
+        // Menentukan role (default ke 'petugas' jika tidak diisi)
+        const userRole = role && ['admin', 'user'].includes(role) ? role : 'user';
+
         const newUser = await User.create({
             nama: nama.trim(),
             email: email.trim().toLowerCase(),
             password: hashedPassword,
+            role: userRole,
         });
 
         return res.status(201).json({
@@ -41,6 +45,7 @@ export const register = async (req, res) => {
                 id: newUser.id,
                 nama: newUser.nama,
                 email: newUser.email,
+                role: newUser.role,
             },
         });
     } catch (error) {
@@ -67,8 +72,9 @@ export const login = async (req, res) => {
             return res.status(401).json({ message: "Email atau password salah" });
         }
 
+        // Menyimpan role pada payload JWT
         const token = jwt.sign(
-            { id: user.id, nama: user.nama, email: user.email },
+            { id: user.id, nama: user.nama, email: user.email, role: user.role },
             JWT_SECRET,
             { expiresIn: "1d" }
         );
@@ -80,6 +86,7 @@ export const login = async (req, res) => {
                 id: user.id,
                 nama: user.nama,
                 email: user.email,
+                role: user.role,
             },
         });
     } catch (error) {
@@ -87,11 +94,11 @@ export const login = async (req, res) => {
     }
 };
 
-// 3. Get Me / Profil User (FUNGSI YANG HILANG/BELUM DI-EXPORT)
+// 3. Get Me / Profil User
 export const getMe = async (req, res) => {
     try {
         const user = await User.findByPk(req.user.id, {
-            attributes: ["id", "nama", "email", "createdAt"],
+            attributes: ["id", "nama", "email", "role", "createdAt"],
         });
 
         if (!user) {
